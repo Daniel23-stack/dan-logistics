@@ -1,0 +1,145 @@
+# Default values for DanLogistics
+
+global:
+  namespace: danlogistics
+  imagePullPolicy: IfNotPresent
+
+# API Gateway Configuration
+apiGateway:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: danlogistics/api-gateway
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      memory: "128Mi"
+      cpu: "100m"
+    limits:
+      memory: "256Mi"
+      cpu: "500m"
+
+# Users Service
+usersApi:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: danlogistics/users-api
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 80
+
+# Orders Service
+ordersApi:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: danlogistics/orders-api
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 80
+
+# Inventory Service
+inventoryApi:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: danlogistics/inventory-api
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 80
+
+# Shipping Service
+shippingApi:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: danlogistics/shipping-api
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 80
+
+# Tracking Service
+trackingApi:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: danlogistics/tracking-api
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 80
+
+# Notifications Service
+notificationsApi:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: danlogistics/notifications-api
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 80
+
+# Frontend
+frontend:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: danlogistics/frontend
+    tag: latest
+  service:
+    type: ClusterIP
+    port: 80
+
+# Ingress Configuration
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+  hosts:
+    - host: danlogistics.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+        - path: /api
+          pathType: Prefix
+          service: api-gateway
+
+# Database Configuration
+sqlserver:
+  enabled: true
+  image:
+    repository: mcr.microsoft.com/mssql/server
+    tag: 2022-latest
+  password: DanLogistics123!
+
+mongodb:
+  enabled: true
+  auth:
+    enabled: false
+
+# ELK Stack
+elasticsearch:
+  enabled: true
+  replicas: 1
+
+kibana:
+  enabled: true
+
+# JWT Configuration
+jwt:
+  key: "DanLogisticsSecretKey123456789012345678901234567890"
+  issuer: "DanLogistics"
+  audience: "DanLogisticsUsers"
+  expiryMinutes: 60
+

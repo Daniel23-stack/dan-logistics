@@ -1,0 +1,216 @@
+version: '3.8'
+
+services:
+  # Databases
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: danlogistics-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=DanLogistics123!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - danlogistics-network
+
+  mongodb:
+    image: mongo:7.0
+    container_name: danlogistics-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - danlogistics-network
+
+  # ELK Stack
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: danlogistics-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - danlogistics-network
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.11.0
+    container_name: danlogistics-kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - danlogistics-network
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.gateway
+    container_name: danlogistics-api-gateway
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ElasticSearch__Uri=http://elasticsearch:9200
+    ports:
+      - "5000:80"
+    depends_on:
+      - elasticsearch
+    networks:
+      - danlogistics-network
+
+  # Microservices
+  users-api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+      args:
+        SERVICE_NAME: Users
+        SERVICE_PATH: Users
+    container_name: danlogistics-users-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__UsersDb=Server=sqlserver,1433;Database=DanLogistics_Users;User Id=sa;Password=DanLogistics123!;TrustServerCertificate=True
+      - ElasticSearch__Uri=http://elasticsearch:9200
+    ports:
+      - "5001:80"
+    depends_on:
+      - sqlserver
+      - elasticsearch
+    networks:
+      - danlogistics-network
+
+  orders-api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+      args:
+        SERVICE_NAME: Orders
+        SERVICE_PATH: Orders
+    container_name: danlogistics-orders-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__OrdersDb=Server=sqlserver,1433;Database=DanLogistics_Orders;User Id=sa;Password=DanLogistics123!;TrustServerCertificate=True
+      - ElasticSearch__Uri=http://elasticsearch:9200
+    ports:
+      - "5002:80"
+    depends_on:
+      - sqlserver
+      - elasticsearch
+    networks:
+      - danlogistics-network
+
+  inventory-api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+      args:
+        SERVICE_NAME: Inventory
+        SERVICE_PATH: Inventory
+    container_name: danlogistics-inventory-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__MongoDb=mongodb://mongodb:27017
+      - MongoDb__DatabaseName=DanLogistics_Inventory
+      - ElasticSearch__Uri=http://elasticsearch:9200
+    ports:
+      - "5003:80"
+    depends_on:
+      - mongodb
+      - elasticsearch
+    networks:
+      - danlogistics-network
+
+  shipping-api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+      args:
+        SERVICE_NAME: Shipping
+        SERVICE_PATH: Shipping
+    container_name: danlogistics-shipping-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__ShippingDb=Server=sqlserver,1433;Database=DanLogistics_Shipping;User Id=sa;Password=DanLogistics123!;TrustServerCertificate=True
+      - ElasticSearch__Uri=http://elasticsearch:9200
+    ports:
+      - "5004:80"
+    depends_on:
+      - sqlserver
+      - elasticsearch
+    networks:
+      - danlogistics-network
+
+  tracking-api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+      args:
+        SERVICE_NAME: Tracking
+        SERVICE_PATH: Tracking
+    container_name: danlogistics-tracking-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__MongoDb=mongodb://mongodb:27017
+      - MongoDb__DatabaseName=DanLogistics_Tracking
+      - ElasticSearch__Uri=http://elasticsearch:9200
+    ports:
+      - "5005:80"
+    depends_on:
+      - mongodb
+      - elasticsearch
+    networks:
+      - danlogistics-network
+
+  notifications-api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.api
+      args:
+        SERVICE_NAME: Notifications
+        SERVICE_PATH: Notifications
+    container_name: danlogistics-notifications-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__NotificationsDb=Server=sqlserver,1433;Database=DanLogistics_Notifications;User Id=sa;Password=DanLogistics123!;TrustServerCertificate=True
+      - ElasticSearch__Uri=http://elasticsearch:9200
+    ports:
+      - "5006:80"
+    depends_on:
+      - sqlserver
+      - elasticsearch
+    networks:
+      - danlogistics-network
+
+  # Frontend
+  frontend:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile.frontend
+    container_name: danlogistics-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - danlogistics-network
+
+volumes:
+  sqlserver-data:
+  mongodb-data:
+  elasticsearch-data:
+
+networks:
+  danlogistics-network:
+    driver: bridge
+

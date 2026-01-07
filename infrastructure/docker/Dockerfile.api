@@ -1,0 +1,37 @@
+# Multi-stage Dockerfile for .NET 9 API services
+FROM mcr.microsoft.com/dotnet/aspnet:9.0 AS base
+WORKDIR /app
+EXPOSE 80
+EXPOSE 443
+
+FROM mcr.microsoft.com/dotnet/sdk:9.0 AS build
+ARG SERVICE_NAME
+ARG SERVICE_PATH
+WORKDIR /src
+
+# Copy solution and project files
+COPY ["DanLogistics.sln", "."]
+COPY ["src/Shared/Shared.Contracts/Shared.Contracts.csproj", "src/Shared/Shared.Contracts/"]
+COPY ["src/Shared/Shared.Common/Shared.Common.csproj", "src/Shared/Shared.Common/"]
+COPY ["src/ApiGateway/ApiGateway.csproj", "src/ApiGateway/"]
+
+# Copy all service projects
+COPY ["src/Services/", "src/Services/"]
+
+RUN dotnet restore "src/Services/${SERVICE_PATH}/${SERVICE_NAME}.API/${SERVICE_NAME}.API.csproj"
+
+# Copy everything else
+COPY . .
+WORKDIR "/src/src/Services/${SERVICE_PATH}/${SERVICE_NAME}.API"
+RUN dotnet build "${SERVICE_NAME}.API.csproj" -c Release -o /app/build
+
+FROM build AS publish
+ARG SERVICE_NAME
+RUN dotnet publish "${SERVICE_NAME}.API.csproj" -c Release -o /app/publish /p:UseAppHost=false
+
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+ENTRYPOINT ["dotnet"]
+CMD ["${SERVICE_NAME}.API.dll"]
+

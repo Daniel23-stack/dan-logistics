@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: danlogistics-config
+  namespace: danlogistics
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"
+  JWT_ISSUER: "DanLogistics"
+  JWT_AUDIENCE: "DanLogisticsUsers"
+  ELASTICSEARCH_URI: "http://elasticsearch:9200"
+

@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: users-api
+  namespace: danlogistics
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: users-api
+  template:
+    metadata:
+      labels:
+        app: users-api
+    spec:
+      containers:
+      - name: users-api
+        image: danlogistics/users-api:latest
+        ports:
+        - containerPort: 80
+        envFrom:
+        - configMapRef:
+            name: danlogistics-config
+        - secretRef:
+            name: danlogistics-secrets
+        env:
+        - name: ConnectionStrings__UsersDb
+          value: "Server=sqlserver;Database=DanLogistics_Users;User Id=sa;Password=$(SQLSERVER_PASSWORD);TrustServerCertificate=True"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 80
+          initialDelaySeconds: 5
+          periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: users-api
+  namespace: danlogistics
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    app: users-api
+

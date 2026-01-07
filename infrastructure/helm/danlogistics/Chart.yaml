@@ -1,0 +1,23 @@
+apiVersion: v2
+name: danlogistics
+description: DanLogistics - Modern Logistics Management Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - logistics
+  - microservices
+  - kubernetes
+maintainers:
+  - name: DanLogistics Team
+    email: team@danlogistics.com
+dependencies:
+  - name: mongodb
+    version: "14.0.0"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: mongodb.enabled
+  - name: elasticsearch
+    version: "19.0.0"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: elasticsearch.enabled
+

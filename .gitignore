@@ -1,0 +1,74 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio
+.vs/
+*.user
+*.userosscache
+*.suo
+*.pdb
+*.idb
+
+# .NET Core
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ASP.NET Scaffolding
+ScaffoldingReadMe.txt
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+.npm/
+
+# Angular
+frontend/dan-logistics-web/dist/
+frontend/dan-logistics-web/.angular/
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files
+*.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Docker
+docker-compose.override.yml
+
+# Logs
+*.log
+
+# Test Results
+TestResults/
+coverage/
+
+# NuGet
+*.nupkg
+.nuget/
+packages/
+
+# SQL Server files
+*.mdf
+*.ldf
+*.ndf
+
+# Misc
+*.tmp
+*.temp
+*.bak
+
